@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Wrapped Chile</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230039A6'/%3E%3Cpath d='M50 12l9.2 28.3H89L64.9 57.8 74.1 86 50 68.5 25.9 86l9.2-28.2L11 40.3h29.8z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F3EEE3; --ink:#161412; --orange:#E2653A; --lime:#C8F43A; --violet:#6C4BFF; --pink:#FF7AB8;
+  --sky:#55C6F5; --sun:#FFC53D; --forest:#0F3B2D; --mint:#A3F0C4; --night:#1A1240; --blue:#37BDF8;
+  --display:"Bricolage Grotesque", "Respaldo Wrapped", system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@font-face{font-family:"Respaldo Wrapped";src:local("Arial Black"),local("Arial-Black"),local("Arial Bold"),local("Arial-BoldMT");font-weight:100 900;size-adjust:70%}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0c0b0a;color:var(--ink);font-family:var(--display);overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{display:grid;place-items:center;transition:background .8s ease}
+#backdrop{position:fixed;inset:-10%;filter:blur(80px) saturate(1.2);opacity:.55;transition:background .8s ease;z-index:0}
+.stage{position:relative;z-index:1;height:min(calc(100dvh - 28px),940px);aspect-ratio:9/16;max-width:100vw;container-type:size;border-radius:22px;overflow:clip;box-shadow:0 30px 120px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media (max-width:640px),(max-height:520px){.stage{height:100dvh;border-radius:0}}
+@media (max-width:640px) and (max-aspect-ratio:9/16){.stage{width:100vw;aspect-ratio:auto}}
+.grain{position:absolute;inset:0;pointer-events:none;z-index:40;opacity:.16;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* chrome */
+.bars{position:absolute;top:2.6cqw;left:3cqw;right:3cqw;display:flex;gap:1cqw;z-index:50}
+.bar{flex:1;height:.8cqw;min-height:3px;border-radius:9px;background:rgba(127,127,127,.35);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:currentColor;border-radius:9px}
+.chrome{position:absolute;top:5.2cqw;left:4cqw;right:4cqw;display:flex;justify-content:space-between;align-items:center;z-index:50;font:700 2.7cqw/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.chrome .btns{display:flex;gap:2cqw}
+.chrome button{all:unset;cursor:pointer;width:8cqw;height:8cqw;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18)}
+.chrome button svg{width:4.2cqw;height:4.2cqw;fill:currentColor}
+.tapzone{position:absolute;top:14cqw;bottom:0;z-index:30}
+.tapzone.prev{left:0;width:30%}.tapzone.next{right:0;width:70%}
+.nav{position:fixed;top:50%;transform:translateY(-50%);z-index:5;width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:26px;cursor:pointer}
+.nav:hover{background:rgba(255,255,255,.2)}
+@media (max-width:900px){.nav{display:none}}
+/* slides */
+.slide{position:absolute;inset:0;padding:17cqw 8cqw 9cqw;display:flex;flex-direction:column;overflow:clip;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s .45s}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+button:focus-visible{outline:.6cqw solid currentColor;outline-offset:.6cqw}
+.slide .shapes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.slide .content{overflow-wrap:break-word;position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
+.a{opacity:0}
+.active .a{animation:rise .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--d,0s)}
+.active .pop{animation:pop .7s cubic-bezier(.3,1.6,.4,1) both;animation-delay:var(--d,0s)}
+.active .slideL{animation:slideL .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--d,0s)}
+.active .fade{animation:fadein 1.2s ease both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(7cqw)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.4) rotate(-6deg)}to{opacity:1;transform:none}}
+@keyframes slideL{from{opacity:0;transform:translateX(-30cqw)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--dx,3cqw),var(--dy,-4cqw)) rotate(var(--rot,20deg))}100%{transform:translate(0,0) rotate(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.shape{position:absolute;animation:drift var(--t,14s) ease-in-out infinite}
+.kicker{font:700 3.1cqw/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.h1{font-weight:800;font-size:12cqw;line-height:.92;letter-spacing:-.035em;font-variation-settings:"wdth" 82}
+.h2{font-weight:800;font-size:8.6cqw;line-height:.98;letter-spacing:-.03em;font-variation-settings:"wdth" 85}
+.h3{font-weight:700;font-size:6cqw;line-height:1.05;letter-spacing:-.02em}
+.big{font-weight:800;font-size:25cqw;line-height:.85;letter-spacing:-.05em;font-variation-settings:"wdth" 75;font-variant-numeric:tabular-nums}
+.body{font-weight:500;font-size:4.5cqw;line-height:1.28}
+.small{font:500 2.7cqw/1.35 var(--mono);opacity:.75}
+.spacer{flex:1}
+.mt1{margin-top:2cqw}.mt2{margin-top:4cqw}.mt3{margin-top:7cqw}
+.hl{background:currentColor;padding:0 1.4cqw;border-radius:1.4cqw}
+.hl span{filter:invert(1)}
+/* lists */
+.rank{display:flex;flex-direction:column;gap:2.6cqw}
+.row{display:flex;align-items:center;gap:3.4cqw}
+.row .n{font-weight:800;font-size:7cqw;width:8cqw;font-variant-numeric:tabular-nums}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-weight:800;font-size:5.6cqw;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.row .t small{font:500 2.9cqw/1.3 var(--mono);opacity:.75}
+.hero1{display:flex;align-items:center;gap:4cqw;padding:4cqw;border-radius:5cqw;margin-bottom:3cqw}
+.hero1 .disc{width:24cqw;height:24cqw;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:12cqw}
+.barrow{display:grid;grid-template-columns:30cqw 1fr 14cqw;align-items:center;gap:2.6cqw}.barrow .val{font:700 3.2cqw/1 var(--mono);text-align:right}
+.barrow .lab{font-weight:700;font-size:4.2cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barrow .track{height:7cqw;border-radius:2cqw;position:relative}
+.barrow .fill{display:block;height:100%;border-radius:2cqw;width:0;transition:width 1.3s cubic-bezier(.2,.9,.2,1)}
+/* terminal */
+.term{border-radius:4cqw;overflow:hidden;background:#0b0a09;color:#EDE8DC;box-shadow:0 3cqw 0 rgba(0,0,0,.25)}
+.term .top{display:flex;gap:1.6cqw;padding:3cqw;background:#24201c}
+.term .top i{width:2.6cqw;height:2.6cqw;border-radius:50%;background:#ff5f57}.term .top i:nth-child(2){background:#febc2e}.term .top i:nth-child(3){background:#28c840}
+.term pre{font:500 4.4cqw/1.45 var(--mono);padding:5cqw;white-space:pre-wrap;word-break:break-word;min-height:30cqw}
+.term .cur{display:inline-block;width:2.4cqw;height:5cqw;background:var(--orange);vertical-align:-.8cqw;animation:blink 1s steps(1) infinite}
+/* heatmap */
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:3cqw 3.4cqw}.mon .mn{font:700 2.4cqw/1 var(--mono);text-transform:uppercase;margin-bottom:1.2cqw}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.4cqw}.cal i{aspect-ratio:1;border-radius:.6cqw;opacity:0}.active .cal i{animation:pop .45s cubic-bezier(.3,1.6,.4,1) both;animation-delay:var(--d)}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:.45cqw;width:100%;aspect-ratio:53/7.6}
+.heat i{border-radius:.5cqw;opacity:0;transform:scale(.2)}
+.active .heat i{animation:pop .5s cubic-bezier(.3,1.6,.4,1) both;animation-delay:var(--d)}
+/* quiz */
+.opts{display:flex;flex-direction:column;gap:3cqw}
+.opt{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4.6cqw 5cqw;border-radius:99cqw;font-weight:800;font-size:6.6cqw;border:.6cqw solid currentColor;transition:transform .2s, background .3s, color .3s;position:relative;z-index:35}
+.opt:hover{transform:scale(1.02)}
+.opt.right{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.opt.wrong{opacity:.4;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-2cqw)}75%{transform:translateX(2cqw)}}
+/* tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
+.tile{border-radius:4.5cqw;padding:4cqw;display:flex;flex-direction:column;gap:1cqw;min-height:30cqw}
+.tile b{font-weight:800;font-size:10cqw;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.tile span{font-weight:600;font-size:3.4cqw;line-height:1.2}
+.tile em{font:500 2.5cqw/1.3 var(--mono);font-style:normal;opacity:.7;margin-top:auto}
+/* personality */
+.code{display:flex;gap:2.4cqw}
+.code div{flex:1;border-radius:3.6cqw;padding:3cqw 2cqw;text-align:center;background:rgba(22,20,18,.45);backdrop-filter:blur(6px)}
+.code b{display:block;font-weight:800;font-size:11cqw;line-height:1}
+.code small{display:block;font:700 2.3cqw/1.2 var(--mono);text-transform:uppercase;letter-spacing:.04em;margin-top:1cqw}
+.aura{position:absolute;inset:-20%;filter:blur(14cqw);opacity:.95}
+.aura i{position:absolute;border-radius:50%;animation:drift 9s ease-in-out infinite}
+/* summary */
+.cardimg{width:100%;flex:1;min-height:0;object-fit:contain;border-radius:3cqw}
+.swatches{display:flex;gap:3cqw;justify-content:center;margin:3cqw 0}
+.swatches button{all:unset;cursor:pointer;width:8cqw;height:8cqw;border-radius:50%;border:.7cqw solid rgba(255,255,255,.5);position:relative;z-index:35}
+.swatches button.on{border-color:#fff;transform:scale(1.15)}
+.actions{display:flex;gap:2.4cqw;position:relative;z-index:35}
+.actions button{all:unset;cursor:pointer;flex:1;text-align:center;padding:3.2cqw 2cqw;border-radius:99cqw;font-weight:800;font-size:3.7cqw;white-space:nowrap;background:#fff;color:var(--ink)}
+.actions button.ghost{background:transparent;color:#fff;border:.5cqw solid rgba(255,255,255,.6)}
+.presented{display:flex;align-items:center;justify-content:center;gap:2.4cqw;margin-top:3.6cqw;font:700 2.6cqw/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+.unofficial{text-align:center;margin-top:1.6cqw;font:500 2.1cqw/1.3 var(--mono);opacity:.45}
+.start{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3cqw;padding:4.4cqw 8cqw;border-radius:99cqw;background:var(--ink);color:var(--cream);font-weight:800;font-size:5.4cqw;position:relative;z-index:35}
+.start svg{width:5cqw;height:5cqw;fill:currentColor}
+.traits{display:grid;gap:2.2cqw}.trait{display:grid;grid-template-columns:24cqw 1fr 9cqw;align-items:center;gap:2.4cqw;font:700 2.8cqw/1 var(--mono);text-transform:uppercase}.trait span:last-child{text-align:right}.tm{position:relative;height:2.4cqw;border-radius:2cqw;background:rgba(255,255,255,.28);overflow:hidden}.tm i{position:absolute;left:0;top:0;bottom:0;border-radius:2cqw;background:#fff}
+.ring{position:absolute;width:150cqw;height:150cqw;right:-80cqw;bottom:-72cqw;animation:spin 40s linear infinite}
+.ring text{font:800 7.4px var(--display);letter-spacing:1.4px;text-transform:uppercase}
+.books{display:grid;grid-template-columns:repeat(18,1fr);align-items:end;gap:2cqw .8cqw;border-bottom:1cqw solid #161412}
+.books i{width:100%;border-radius:.8cqw .8cqw .3cqw .3cqw;opacity:0;transform:translateY(-60cqw)}
+.active .books i{animation:drop .7s cubic-bezier(.3,1.3,.5,1) both;animation-delay:var(--d)}
+@keyframes drop{to{opacity:1;transform:none}}
+.dots{display:grid;grid-template-columns:repeat(40,1fr);gap:.55cqw}
+.dots i{aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.22}
+.dots i.me{opacity:1;background:var(--lime);animation:pulse 1.4s ease-in-out infinite;box-shadow:0 0 0 .6cqw var(--lime)}
+.foot{font:500 2.4cqw/1.35 var(--mono);opacity:.65;margin-top:3cqw}
+.paused-ind{position:absolute;inset:0;display:none;place-items:center;z-index:45;pointer-events:none}
+.paused .paused-ind{display:grid}
+.paused-ind span{background:rgba(0,0,0,.55);color:#fff;font:700 3cqw/1 var(--mono);padding:3cqw 5cqw;border-radius:99cqw;letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div id="backdrop"></div>
+<button class="nav" id="navPrev" style="left:calc(50% - min(calc(100dvh - 28px),940px)*9/32 - 84px)" aria-label="Anterior">&#8249;</button>
+<button class="nav" id="navNext" style="right:calc(50% - min(calc(100dvh - 28px),940px)*9/32 - 84px)" aria-label="Siguiente">&#8250;</button>
+<main class="stage" id="stage">
+  <div class="bars" id="bars"></div>
+  <div class="chrome" id="chrome">
+    <span id="brandline">Claude Wrapped</span>
+    <span class="btns">
+      <button id="btnPause" aria-label="Pausa"><svg viewBox="0 0 24 24" id="icoPause"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <button id="btnSound" aria-label="Sonido"><svg viewBox="0 0 24 24" id="icoSound"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
+    </span>
+  </div>
+  <div id="slides"></div>
+
+
+  <div class="paused-ind"><span>EN PAUSA</span></div>
+  <div class="grain"></div>
+</main>
+
+<script id="wrapped-data" type="application/json">/*__WRAPPED_DATA__*/null</script>
+<script>
+"use strict";
+/* ============================== data ============================== */
+const DEMO = {"year":2026,"name":"Alex","coverage":{"firstDay":"2026-01-06","lastDay":"2026-11-29","partial":false},"totals":{"sessions":812,"prompts":9431,"replies":61220,"activeHours":688,"claudeHours":1041,"activeDays":214,"longestStreak":41,"streakEnd":"2026-04-19","tokens":21400000000,"output":61000000,"claudeWords":2650000,"promptWords":210000,"linesWritten":420000,"filesTouched":5120,"subagents":1210,"commits":433,"pushes":201,"webSearches":2100,"toolCalls":121000,"projects":37,"versions":44,"medianSessionMin":22},"value":{"usd":18420,"perActiveDay":86.07,"topPct":2,"dolar":1000},"models":[{"name":"Opus 5.5","msgs":30000,"share":0.58},{"name":"Sonnet 5.5","msgs":12000,"share":0.21},{"name":"Fable 5.2","msgs":6000,"share":0.11},{"name":"Haiku 5.5","msgs":3000,"share":0.06},{"name":"Opus 5","msgs":2000,"share":0.04}],"projects":[{"name":"app-delivery","hours":212,"sessions":140,"prompts":2100},{"name":"portafolio","hours":96,"sessions":61,"prompts":820},{"name":"agentes-n8n","hours":71,"sessions":88,"prompts":760},{"name":"newsletter","hours":40,"sessions":30,"prompts":410},{"name":"tarea-final","hours":22,"sessions":19,"prompts":160}],"skills":[{"name":"frontend-design","count":212},{"name":"code-review","count":160},{"name":"post-linkedin","count":88},{"name":"pdf","count":41},{"name":"deploy","count":30}],"slash":[],"tools":[{"name":"Bash","count":41000},{"name":"Read","count":33000},{"name":"Edit","count":21000},{"name":"Write","count":9000},{"name":"Grep","count":7000},{"name":"MCP","count":5000}],"mcp":[],"langs":[{"name":"TypeScript","share":0.41},{"name":"Python","share":0.22},{"name":"Markdown","share":0.17},{"name":"CSS","share":0.1},{"name":"SQL","share":0.06},{"name":"Shell","share":0.04}],"useCases":[{"name":"Apps y páginas web","share":0.36},{"name":"Cosas de la U","share":0.2},{"name":"Arreglar errores","share":0.15},{"name":"Negocio y clientes","share":0.12},{"name":"Datos y planillas","share":0.09},{"name":"Agentes y bots","share":0.08}],"clock":{"hours":[40,22,9,3,1,2,8,40,160,300,410,420,330,380,420,430,410,440,470,330,310,290,180,90],"peakHour":18,"peakLabel":"18:00","label":"la hora de once"},"weekdays":[300,1700,1900,1800,1750,1500,481],"heat":{},"biggestDay":{"date":"2026-03-14","prompts":312,"hours":13.5,"claudeHours":31.2,"sessions":19},"longestSession":{"project":"app-delivery","minutes":512,"date":"2026-02-02","prompts":88},"receipts":{"absolutelyRight":87,"please":342,"thanks":289,"sorry":12,"swears":19,"pushback":140,"interrupts":220,"allCaps":9,"questions":2100,"wow":61},"chileno":{"prompts":412,"share":0.05,"top":[{"name":"cachai","count":131},{"name":"al tiro","count":96},{"name":"bacán","count":74},{"name":"po","count":52},{"name":"fome","count":31},{"name":"caleta","count":28}]},"dieciocho":0,"firstPrompt":{"date":"2026-01-06","text":"ayúdame a armar una app en next.js con login, porfa","project":"app-delivery"},"personality":{"key":"architect","name":"Obra Gruesa","tagline":"Viniste a construir, y construiste harto.","desc":"Casi todo tu tiempo con Claude se fue en crear: archivos nuevos, cambios grandes, sistemas completos. Tú haces el plano y Claude pega los ladrillos.","colors":["#FF6B35","#FFD23F"],"runnerUp":"Pega Lista","code":"CEDM","legend":[{"letter":"C","word":"Construye"},{"letter":"E","word":"En equipo"},{"letter":"D","word":"Diurna"},{"letter":"M","word":"Maratón"}],"traits":[{"label":"Construye","value":0.72},{"label":"Trasnocha","value":0.31},{"label":"Delega","value":0.55},{"label":"Aguante","value":0.4}]}};
+(function fillDemoHeat(){ const d=new Date(2026,0,6); for(let i=0;i<328;i++){ const r=Math.sin(i*1.7)*0.5+0.5; if(r>0.3){ const k=d.toISOString().slice(0,10); DEMO.heat[k]=Math.round(r*60);} d.setDate(d.getDate()+1);} delete DEMO.heat['2026-09-18']; delete DEMO.heat['2026-09-19']; })();
+
+const raw = document.getElementById('wrapped-data').textContent.trim();
+let D; try { D = JSON.parse(raw); } catch { D = null; }
+const params = new URLSearchParams(location.search);
+if (!D || params.has('demo')) D = DEMO;
+const MUTED_START = params.has('mute');
+
+/* ============================== helpers ============================== */
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n || 0).toString().replace(/\B(?=(\d{3})+$)/g, '.');
+const dec = n => String(Math.round((n || 0) * 100) / 100).replace('.', ',');
+const short = n => { n = n || 0;
+  if (n >= 1e9) return fmt(Math.round(n / 1e8) * 100) + ' millones';
+  if (n >= 1e6) { const m = Math.round(n / 1e5) / 10; return dec(m) + (m === 1 ? ' millón' : ' millones'); }
+  if (n >= 1e5) return Math.round(n / 1e3) + ' mil';
+  return fmt(n); };
+const cant = (n, w) => { const s = short(n); return s + (/mill/.test(s) ? ' de ' : ' ') + w; }; // "2,7 millones de palabras"
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DAYS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const dt = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const dateLong = k => { const d = dt(k); return `${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
+const pct = x => { const p = x*100; return p >= 10 ? Math.round(p)+'%' : p >= 1 ? p.toFixed(1).replace(/\.0$/,'').replace('.', ',')+'%' : '<1%'; };
+const bigSize = (str, max = 46) => Math.min(max, 150 / Math.max(1, String(str).length));
+const plural = (n, w, ws) => `${fmt(n)} ${Math.round(n) === 1 ? w : (ws || w + 's')}`;
+const durar = h => h < 1 ? plural(Math.max(1, h * 60), 'minuto') : `${h < 10 ? dec(h) : fmt(h)} ${h === 1 ? 'hora' : 'horas'}`;
+const OTHER = 'De todo un poco'; // lo que no calzó en ninguna categoría
+const T = D.totals || {};
+const YEAR = D.year;
+
+/* ============================== palette ============================== */
+const P = {
+  cream:  {bg:'#F3EEE3', fg:'#161412', ac:'#E2653A', soft:'rgba(22,20,18,.08)'},
+  orange: {bg:'#E2653A', fg:'#FFF6EA', ac:'#161412', soft:'rgba(255,255,255,.16)'},
+  ink:    {bg:'#161412', fg:'#F3EEE3', ac:'#C8F43A', soft:'rgba(255,255,255,.08)'},
+  violet: {bg:'#6C4BFF', fg:'#FFF8EE', ac:'#C8F43A', soft:'rgba(255,255,255,.14)'},
+  pink:   {bg:'#FF7AB8', fg:'#161412', ac:'#161412', soft:'rgba(22,20,18,.1)'},
+  lime:   {bg:'#C8F43A', fg:'#161412', ac:'#6C4BFF', soft:'rgba(22,20,18,.09)'},
+  sky:    {bg:'#55C6F5', fg:'#161412', ac:'#E2653A', soft:'rgba(22,20,18,.09)'},
+  forest: {bg:'#0F3B2D', fg:'#A3F0C4', ac:'#FFC53D', soft:'rgba(163,240,196,.12)'},
+  sun:    {bg:'#FFC53D', fg:'#161412', ac:'#6C4BFF', soft:'rgba(22,20,18,.09)'},
+  night:  {bg:'#1A1240', fg:'#F3EEE3', ac:'#FF7AB8', soft:'rgba(255,255,255,.1)'},
+  chile:  {bg:'#0039A6', fg:'#FFFFFF', ac:'#D52B1E', soft:'rgba(255,255,255,.14)'},
+};
+
+// Puntos de una estrella de cinco puntas, como la de la bandera.
+const estrella = (cx, cy, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .382 : r; return `${(cx + q * Math.cos(a)).toFixed(1)},${(cy + q * Math.sin(a)).toFixed(1)}`; }).join(' ');
+
+/* decorative shapes: cut-paper feel, never logos */
+function shapes(list) {
+  return `<div class="shapes">${list.map(s => {
+    const st = `left:${s.x}cqw;top:${s.y}cqh;width:${s.w}cqw;height:${s.w}cqw;--t:${s.t||14}s;--dx:${s.dx||3}cqw;--dy:${s.dy||-4}cqw;--rot:${s.r||18}deg;opacity:${s.o??1}`;
+    let svg = '';
+    if (s.k === 'circle') svg = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${s.c}"/></svg>`;
+    if (s.k === 'ring') svg = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="${s.c}" stroke-width="12"/></svg>`;
+    if (s.k === 'half') svg = `<svg viewBox="0 0 100 100"><path d="M0 50a50 50 0 0 1 100 0z" fill="${s.c}"/></svg>`;
+    if (s.k === 'star') { let d=''; for(let i=0;i<16;i++){const r=i%2?22:50,a=i*Math.PI/8; d+=(i?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(50+r*Math.sin(a)).toFixed(1);} svg = `<svg viewBox="0 0 100 100"><path d="${d}z" fill="${s.c}"/></svg>`; }
+    if (s.k === 'estrella') svg = `<svg viewBox="0 0 100 100"><polygon points="${estrella(50, 50, 50)}" fill="${s.c}"/></svg>`;
+    if (s.k === 'flower') { let d=''; for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=40+10*Math.sin(a*6); d+=(i?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(50+r*Math.sin(a)).toFixed(1);} svg = `<svg viewBox="0 0 100 100"><path d="${d}z" fill="${s.c}"/></svg>`; }
+    if (s.k === 'squiggle') svg = `<svg viewBox="0 0 200 60"><path d="M5 30q20-30 40 0t40 0 40 0 40 0 30 0" fill="none" stroke="${s.c}" stroke-width="14" stroke-linecap="round"/></svg>`;
+    if (s.k === 'stripes') svg = `<svg viewBox="0 0 100 100">${[0,1,2,3,4].map(i=>`<rect x="0" y="${i*20}" width="100" height="10" rx="5" fill="${s.c}"/>`).join('')}</svg>`;
+    if (s.k === 'pill') svg = `<svg viewBox="0 0 100 40"><rect width="100" height="40" rx="20" fill="${s.c}"/></svg>`;
+    if (s.k === 'grid') svg = `<svg viewBox="0 0 100 100">${Array.from({length:25},(_,i)=>`<circle cx="${10+(i%5)*20}" cy="${10+Math.floor(i/5)*20}" r="4" fill="${s.c}"/>`).join('')}</svg>`;
+    return `<div class="shape" style="${st}">${svg}</div>`;
+  }).join('')}</div>`;
+}
+
+/* ============================== music (all generated live, no samples) ============================== */
+const Music = (() => {
+  let ctx, master, comp, verbIn, delayIn, noise, timer, step = 0, nextT = 0, energy = 0, muted = MUTED_START, started = false;
+  const BPM = 112, SPB = 60 / BPM / 4, VOL = 0.5;
+  const f = n => 440 * Math.pow(2, (n - 69) / 12);
+  const CH = [[53,57,60,64],[52,55,60,62],[50,53,57,60],[50,53,58,62]]; // Fmaj7, C(add9), Dm7, Bbmaj7
+  const BASS = [41,36,38,34];
+  function init() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ctx = new AC();
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
+    master = ctx.createGain(); master.gain.value = 0; master.connect(comp); comp.connect(ctx.destination);
+    const conv = ctx.createConvolver(); const len = ctx.sampleRate * 2.6; const ib = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
+    conv.buffer = ib; verbIn = ctx.createGain(); const vg = ctx.createGain(); vg.gain.value = .32; verbIn.connect(conv); conv.connect(vg); vg.connect(master);
+    const dl = ctx.createDelay(1); dl.delayTime.value = SPB * 3; const fb = ctx.createGain(); fb.gain.value = .3; const dg = ctx.createGain(); dg.gain.value = .22;
+    delayIn = ctx.createGain(); delayIn.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(dg); dg.connect(master);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
+    return true;
+  }
+  const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
+  function noiseSrc(t, dur) { const s = ctx.createBufferSource(); s.buffer = noise; s.start(t, Math.random()); s.stop(t + dur); return s; }
+  function kick(t, v = 1, long = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .13 + long*.2); env(g, t, .003, .9*v, .32 + long); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5 + long); }
+  function clap(t) { const s = noiseSrc(t, .3), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type='bandpass'; bp.frequency.value=1600; bp.Q.value=.9; env(g, t, .002, .35, .16); s.connect(bp); bp.connect(g); g.connect(master); g.connect(verbIn); }
+  function hat(t, v = 1) { const s = noiseSrc(t, .1), hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type='highpass'; hp.frequency.value=7500; env(g, t, .001, .12*v, .045); s.connect(hp); hp.connect(g); g.connect(master); }
+  function bass(t, n, dur) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type='sawtooth'; o.frequency.value=f(n); lp.type='lowpass'; lp.frequency.setValueAtTime(1300,t); lp.frequency.exponentialRampToValueAtTime(380,t+dur); env(g, t, .006, .2, dur); o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05); }
+  function pad(t, notes, dur, cut) { const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type='lowpass'; lp.frequency.value=cut; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.06,t+.7); g.gain.setValueAtTime(.06,t+dur-.3); g.gain.exponentialRampToValueAtTime(0.0001,t+dur+.6); lp.connect(g); g.connect(master); g.connect(verbIn);
+    notes.forEach(n => [-7, 7].forEach(dc => { const o = ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=f(n); o.detune.value=dc; o.connect(lp); o.start(t); o.stop(t+dur+.7); })); }
+  function pluck(t, n, v = 1) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type='triangle'; o.frequency.value=f(n); lp.type='lowpass'; lp.frequency.setValueAtTime(4200,t); lp.frequency.exponentialRampToValueAtTime(700,t+.25); env(g, t, .004, .11*v, .26); o.connect(lp); lp.connect(g); g.connect(master); g.connect(delayIn); o.start(t); o.stop(t+.35); }
+  function bell(t, n, v = 1) { [1, 2.01, 3.98].forEach((m, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f(n)*m; env(g, t, .004, (.07/(i+1))*v, 1.4/(i+1)); o.connect(g); g.connect(master); g.connect(verbIn); o.start(t); o.stop(t+1.6); }); }
+  function schedule(s, t) {
+    const bar = Math.floor(s/16) % 4, i = s % 16, E = energy;
+    if (E <= 0) return;
+    if (i === 0) pad(t, CH[bar], 16*SPB, 500 + E*650);
+    if (i % 2 === 0) { const ch = CH[bar]; pluck(t, ch[(i/2) % ch.length] + 12, E >= 3 ? .9 : .55); }
+    if (E >= 2 && (i === 0 || i === 8 || (E >= 3 && (i === 4 || i === 12)))) kick(t);
+    if (E >= 3 && (i === 4 || i === 12)) clap(t);
+    if (E >= 2 && i % 4 === 2) hat(t);
+    if (E >= 4 && i % 2 === 1) hat(t, .45);
+    if (E >= 2 && [0,3,6,8,11,14].includes(i)) bass(t, BASS[bar], SPB*1.7);
+  }
+  function tick() { if (!ctx) return; while (nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
+  return {
+    get on() { return started && !muted; },
+    get muted() { return muted; },
+    start() {
+      if (!started) { if (!init()) return; started = true; nextT = ctx.currentTime + .08; timer = setInterval(tick, 25); }
+      ctx.resume(); this.applyVol();
+    },
+    applyVol() { if (!ctx) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(muted ? 0 : VOL, t + .4); },
+    toggle() { muted = !muted; if (muted) this.applyVol(); else this.start(); return muted; },
+    suspend() { ctx && ctx.suspend(); }, resume() { ctx && started && ctx.resume(); },
+    setEnergy(e) { energy = e; },
+    riser(dur) { if (!ctx) return; const t = ctx.currentTime + .02; const s = noiseSrc(t, dur), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type='bandpass'; bp.Q.value=3; bp.frequency.setValueAtTime(300,t); bp.frequency.exponentialRampToValueAtTime(6000,t+dur); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+.05); s.connect(bp); bp.connect(g); g.connect(master);
+      for (let k = 0; k < dur / .25; k++) { const tt = t + dur - (k * k * .02 + k * .05); if (tt > t) hat(tt, .6); } },
+    impact() { if (!ctx) return; const t = ctx.currentTime + .02; kick(t, 1.3, .8); const s = noiseSrc(t, 2), hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type='highpass'; hp.frequency.value=2500; env(g, t, .002, .22, 1.6); s.connect(hp); hp.connect(g); g.connect(master); g.connect(verbIn);
+      [65,69,72,77].forEach((n, i) => bell(t + i*.07, n, .9)); step = Math.ceil(step/16)*16; nextT = Math.max(nextT, t + .05); },
+    sparkle() { if (!ctx) return; const t = ctx.currentTime + .02; [72,76,79,84].forEach((n,i) => bell(t + i*.09, n, .7)); },
+    tap() { if (!ctx || muted) return; const t = ctx.currentTime; const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 1800; env(g, t, .001, .03, .03); o.connect(g); g.connect(master); o.start(t); o.stop(t + .06); },
+  };
+})();
+
+/* ============================== slides ============================== */
+const S = [];
+const add = (o) => S.push(Object.assign({ dur: 7500, energy: 2 }, o));
+const firstName = D.name && D.name !== 'Tú' ? D.name : null;
+const topModel = (D.models || [])[0];
+const CH = D.chat || null;
+// Las horas, los modelos y el valor salen de las sesiones guardadas. Con la exportación de la app, las horas cubren más.
+const DESDE = D.coverage?.partial ? dateLong(D.coverage.codeFirstDay) : null;
+const sessWord = n => T.codeSessions === 0 && CH ? (n === 1 ? 'chat' : 'chats') : n === 1 ? (CH ? 'sesión o chat' : 'sesión') : CH ? 'sesiones y chats' : 'sesiones';
+const hours = T.activeHours || 0;
+const useMin = hours < 2, timeN = useMin ? Math.max(1, T.minutes || Math.round(hours * 60)) : hours, timeU = useMin ? (timeN === 1 ? 'minuto' : 'minutos') : 'horas';
+
+// 1. Cover
+add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => `
+  <svg class="ring" viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
+  <text fill="${P.cream.ac}"><textPath href="#cp">claude wrapped ${YEAR} &#183; tu año con claude &#183; claude wrapped ${YEAR} &#183; hecho en chile &#183;</textPath></text></svg>
+  ${shapes([{k:'flower',x:-18,y:68,w:56,c:P.cream.ac,t:18},{k:'circle',x:72,y:3,w:32,c:'#6C4BFF',t:12}])}
+  <div class="content">
+    <div class="kicker a" style="--d:.1s">${firstName ? esc(firstName) + ', aquí va' : 'Aquí va'}</div>
+    <div class="h1 a mt1" style="--d:.2s;font-size:19cqw">Tu Claude<br>Wrapped<br>${YEAR}</div>
+    <div class="body a mt2" style="--d:.45s;max-width:70cqw">Cada sesión, cada prompt y cada trasnochada con Claude, en una sola historia.</div>
+    <div class="spacer"></div>
+    <div class="a" style="--d:.7s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>¡Dale!</button></div>
+    <div class="small a mt2" style="--d:.9s">Súbele el volumen. Se armó con el historial de Claude de este computador, y tus datos no salen de aquí.</div>
+  </div>` });
+
+// 2. Intro
+add({ id: 'intro', theme: 'orange', dur: 6000, energy: 1, html: () => `
+  ${shapes([{k:'circle',x:58,y:-6,w:70,c:'#FF8E5E',t:16},{k:'star',x:-10,y:70,w:46,c:'#161412',t:20,r:60},{k:'stripes',x:68,y:74,w:34,c:'#FFF6EA',o:.5}])}
+  <div class="content" style="justify-content:center">
+    <div class="h1 a" style="--d:.15s">El ${YEAR} fue un tremendo año para ti y Claude.</div>
+    <div class="h3 a mt3" style="--d:1.4s">Tú pediste y Claude se puso a la pega.<br>Veamos cómo les fue.</div>
+  </div>` });
+
+// 3. First prompt
+if (D.firstPrompt) {
+  const fp = D.firstPrompt;
+  add({ id: 'first', theme: 'ink', dur: 8000, energy: 1, html: () => `
+    ${shapes([{k:'grid',x:62,y:60,w:34,c:'#C8F43A',o:.5},{k:'half',x:-8,y:80,w:56,c:'#E2653A',t:15}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Donde partió todo</div>
+      <div class="h2 a mt1" style="--d:.2s">${dateLong(fp.date)}. Tu primer prompt del ${YEAR}${DESDE && fp.date > `${YEAR}-01-21` ? ' (hasta donde llega tu historial)' : ''}:</div>
+      <div class="term a mt3" style="--d:.6s"><div class="top"><i></i><i></i><i></i></div><pre><span style="color:#E2653A">&gt; </span><span id="typed"></span><span class="cur"></span></pre></div>
+      <div class="spacer"></div>
+      <div class="body a" style="--d:1.2s">${fp.project ? 'En <b>' + esc(fp.project) + '</b>. ' : ''}Todo lo demás vino después de esa línea.</div>
+    </div>`,
+    enter(el) { const s = fp.text.length > 150 ? fp.text.slice(0, 147) + '...' : fp.text; const out = el.querySelector('#typed'); out.textContent = ''; let i = 0; clearInterval(this._t); clearTimeout(this._w);
+      this._w = setTimeout(() => { this._t = setInterval(() => { out.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(this._t); }, Math.max(18, Math.min(70, 1800 / s.length))); }, 900); } });
+}
+
+// 4. Days: twelve little wall calendars
+add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
+  const vals = Object.values(D.heat || {}).sort((a, b) => a - b); const q = p => vals[Math.floor(p * (vals.length - 1))] || 1;
+  const q1 = q(.25), q2 = q(.5), q3 = q(.8);
+  const col = v => !v ? 'rgba(22,20,18,.09)' : v >= q3 ? '#161412' : v >= q2 ? '#6C4BFF' : v >= q1 ? 'rgba(108,75,255,.62)' : 'rgba(108,75,255,.35)';
+  const months = MONTHS.map((mn, m) => { const first = new Date(YEAR, m, 1), days = new Date(YEAR, m + 1, 0).getDate(); const cells = [];
+    for (let i = 0; i < (first.getDay() + 6) % 7; i++) /* la semana parte el lunes */ cells.push('<i style="visibility:hidden"></i>');
+    for (let d = 1; d <= days; d++) { const k = `${YEAR}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; cells.push(`<i style="background:${col((D.heat || {})[k] || 0)};--d:${(0.5 + m*0.1 + d*0.005).toFixed(3)}s"></i>`); }
+    return `<div class="mon"><div class="mn">${mn.slice(0,3)}</div><div class="cal">${cells.join('')}</div></div>`; }).join('');
+  return `<div class="content">
+    <div class="kicker a" style="--d:.1s">Ahí estuviste</div>
+    <div class="h1 a mt1" style="--d:.2s">Abriste Claude <span style="color:#6C4BFF">${plural(T.activeDays, 'día')}</span> este año.</div>
+    <div class="months mt3">${months}</div>
+    <div class="spacer"></div>
+    ${T.longestStreak > 1 ? `<div class="h3 a" style="--d:2.2s">Tu racha más larga: ${fmt(T.longestStreak)} días seguidos${T.streakEnd ? ', hasta el ' + dateLong(T.streakEnd) : ''}.</div>` : ''}
+    ${D.dieciocho != null ? `<div class="body a mt1" style="--d:2.8s">${D.dieciocho ? `Y ni para el 18 paraste: ${plural(D.dieciocho, 'prompt')} entre empanadas.` : 'El 18 y 19 de septiembre, cero prompts. Como corresponde.'}</div>` : ''}
+  </div>`; } });
+
+// 5. Quiz (guess first, then reveal)
+{
+  const useHours = hours >= 5;
+  const actual = useHours ? hours : (T.prompts || 0);
+  const nice = n => { if (n < 10) return Math.max(1, Math.round(n)); const p = Math.pow(10, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
+  let opts = [actual, nice(actual * 0.38), nice(actual * 2.6)];
+  if (new Set(opts).size < 3) opts = [actual, actual + 2, actual + 7];
+  opts = opts.map(v => ({ v, right: v === actual })).sort(() => Math.random() - .5);
+  add({ id: 'quiz', theme: 'violet', dur: 0, energy: 2, quiz: true, html: () => `
+    ${shapes([{k:'star',x:72,y:38,w:30,c:'#C8F43A',t:22,r:90},{k:'ring',x:-22,y:34,w:36,c:'#FF7AB8'}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Juego rápido</div>
+      <div class="h2 a mt1" style="--d:.2s">${useHours ? '¿Cuántas horas crees que pasaste con Claude' : '¿Cuántos prompts crees que mandaste'} ${useHours && DESDE && !CH ? 'desde el ' + DESDE : 'este año'}?</div>
+      <div class="spacer"></div>
+      <div class="opts">${opts.map((o, i) => `<button class="opt a" style="--d:${.5 + i*.15}s" data-right="${o.right}"><span>${fmt(o.v)}</span><span class="mark"></span></button>`).join('')}</div>
+      <div class="h3 mt2" id="quizMsg" style="min-height:8cqw"></div>
+    </div>`,
+    enter(el) { el.querySelectorAll('.opt').forEach(b => { b.classList.remove('right', 'wrong'); b.disabled = false; b.querySelector('.mark').textContent = ''; b.onclick = (e) => {
+      e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
+      el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); });
+      el.querySelector('#quizMsg').textContent = ok ? 'Le achuntaste. Te conoces bien.' : 'No le achuntaste. El número real es el verde.';
+      ok ? Music.sparkle() : Music.tap(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
+}
+
+// 6. Hours reveal
+add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () => `
+  ${shapes([{k:'circle',x:30,y:26,w:100,c:'#FF9ECB',t:16},{k:'star',x:74,y:13,w:20,c:'#161412',r:90}])}
+  <div class="content">
+    <div class="kicker a" style="--d:.1s">Tiempo bien invertido</div>
+    <div class="spacer"></div>
+    <div class="h2 a" style="--d:.2s">Pasaste</div>
+    <div class="big a" style="--d:.35s;font-size:${bigSize(fmt(timeN))}cqw" data-count="${timeN}">0</div>
+    <div class="h2 a" style="--d:.5s">${timeU} con Claude${DESDE && !CH ? ', desde el ' + DESDE : ''}.</div>
+    <div class="spacer"></div>
+    <div class="h3 a" style="--d:1.6s">${hours >= 48 ? `Son ${fmt(Math.round(hours / 24))} días completos${hours >= 60 ? `, o ${fmt(Math.floor(hours / 30))} viajes en bus de Santiago a Arica` : ''}` : hours >= 12 ? `Son ${fmt(hours / 8)} jornadas completas de pega` : hours >= 8 ? 'Es una jornada completa de pega' : 'Buena partida'}.</div>
+    ${T.claudeHours > hours * 1.15 ? `<div class="body a mt2" style="--d:2.2s">Y como tuviste sesiones en paralelo, Claude trabajó <b>${plural(T.claudeHours, 'hora')}</b> para ti.</div>` : ''}
+  </div>` });
+
+// 7. Prompts and words
+{
+  const novels = (T.claudeWords || 0) / 80000;
+  const nBooks = Math.max(1, Math.min(36, Math.round(novels)));
+  const bookColors = ['#161412','#E2653A','#6C4BFF','#FFF6EA','#FF7AB8','#C8F43A','#0F3B2D'];
+  add({ id: 'words', theme: 'sky', dur: 8500, energy: 3, html: () => `
+    ${shapes([{k:'circle',x:-14,y:42,w:30,c:'#FFF6EA',o:.55}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">La conversa</div>
+      <div class="h1 a mt1" style="--d:.2s">Mandaste <span data-count="${T.prompts}">0</span> ${T.prompts === 1 ? 'prompt' : 'prompts'}.</div>
+      <div class="h2 a mt2" style="--d:1.2s">Claude te respondió ${cant(T.claudeWords, T.claudeWords === 1 ? 'palabra' : 'palabras')}.</div>
+      <div class="spacer"></div>
+      <div class="books">${Array.from({ length: nBooks }, (_, i) => `<i style="height:${(nBooks > 18 ? 12 : 18) + (i*37)%(nBooks > 18 ? 8 : 14)}cqw;background:${bookColors[i % bookColors.length]};--d:${(1.8 + i*0.06).toFixed(2)}s"></i>`).join('')}</div>
+      <div class="h3 a mt2" style="--d:2.4s">${novels >= 1 ? `Alcanza para ${Math.round(novels) === 1 ? 'una novela' : `unas ${fmt(Math.round(novels))} novelas`}.` : `Todas escritas solo para ti.`}</div>
+    </div>` });
+}
+
+// 8-9. Top model
+if (topModel) {
+  add({ id: 'model-tease', theme: 'night', dur: 3800, energy: 2, cue: 'riser', html: () => `
+    ${shapes([{k:'ring',x:10,y:30,w:80,c:'#FF7AB8',t:8,o:.6},{k:'ring',x:24,y:38,w:52,c:'#6C4BFF',t:10,o:.8}])}
+    <div class="content" style="justify-content:center;text-align:center">
+      <div class="h2 a" style="--d:.1s">De todos los modelos que usaste este año,</div>
+      <div class="h2 a mt2" style="--d:1.2s;color:#FF7AB8">uno fue tu regalón.</div>
+    </div>` });
+  const others = D.models.slice(1, 5);
+  const maxShare = D.models[0].share || 1;
+  add({ id: 'model', theme: 'sun', dur: 9000, energy: 4, cue: 'impact', html: () => `
+    ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55},{k:'circle',x:-16,y:44,w:34,c:'#6C4BFF'}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Tu modelo regalón</div>
+      <div class="big pop" style="--d:.25s;font-size:${bigSize(topModel.name.split(' ').reduce((a, w) => w.length > a.length ? w : a, ''), 40)}cqw;margin-top:4cqw;line-height:.86">${topModel.name.split(' ').map(esc).join('<br>')}</div>
+      <div class="h3 a mt2" style="--d:.8s">El ${pct(topModel.share)} de lo que Claude hizo por ti corrió con ${esc(topModel.name)}.</div>
+      <div class="spacer"></div>
+      ${others.length ? `<div class="kicker a" style="--d:1.4s">El resto de la alineación</div>
+      <div class="rank mt1">${others.map((m, i) => `<div class="barrow a" style="--d:${1.5 + i*.15}s"><span class="lab">${i+2}. ${esc(m.name)}</span><span class="track" style="background:rgba(22,20,18,.1)"><span class="fill" data-w="${Math.max(4, m.share / maxShare * 100)}" style="background:#161412"></span></span><span class="val">${pct(m.share)}</span></div>`).join('')}</div>` : ''}
+    </div>` });
+}
+
+// 10. Top projects
+if ((D.projects || []).length > 1) {
+  const [p1, ...rest] = D.projects;
+  add({ id: 'projects', theme: 'cream', dur: 8500, energy: 3, html: () => `
+    ${shapes([{k:'flower',x:66,y:-6,w:44,c:'#E2653A',t:20}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Tus proyectos top</div>
+      <div class="h2 a mt1" style="--d:.2s">Los lugares a los que siempre volviste.</div>
+      <div class="hero1 a mt3" style="--d:.5s;background:#161412;color:#F3EEE3">
+        <div class="disc" style="background:#E2653A;color:#161412">1</div>
+        <div style="min-width:0"><div class="h2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:${Math.max(4.6, Math.min(8.6, 105 / p1.name.length))}cqw">${esc(p1.name)}</div><div class="small" style="opacity:.8">${durar(p1.hours)} &#183; ${plural(p1.sessions, 'sesión', 'sesiones')}</div></div>
+      </div>
+      <div class="rank">${rest.map((p, i) => `<div class="row slideL" style="--d:${.9 + i*.15}s"><span class="n">${i+2}</span><span class="t"><b>${esc(p.name)}</b><small>${durar(p.hours)} &#183; ${plural(p.prompts, 'prompt')}</small></span></div>`).join('')}</div>
+    </div>` });
+}
+
+// 10b. The Claude app (only with a claude.ai export)
+if (CH && CH.conversations) {
+  add({ id: 'chat', theme: 'cream', dur: 9000, energy: 3, html: () => `
+    ${shapes([{k:'circle',x:66,y:16,w:42,c:'#6C4BFF',t:18}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">En la app de Claude</div>
+      <div class="h2 a mt1" style="--d:.2s">Empezaste</div>
+      <div class="big a" style="--d:.35s;font-size:${bigSize(fmt(CH.conversations), 34)}cqw" data-count="${CH.conversations}">0</div>
+      <div class="h2 a" style="--d:.5s">${CH.conversations === 1 ? 'chat' : 'chats'} con Claude.</div>
+      <div class="tiles mt3">
+        <div class="tile pop" style="--d:.9s;background:#161412;color:#FFF6EA"><b data-count="${CH.messages}">0</b><span>mensajes de ida y vuelta</span></div>
+        ${CH.artifacts ? `<div class="tile pop" style="--d:1.05s;background:#E2653A;color:#161412"><b data-count="${CH.artifacts}">0</b><span>${CH.artifacts === 1 ? 'artefacto' : 'artefactos'} que te hizo Claude</span></div>` : ''}
+        ${CH.projects ? `<div class="tile pop" style="--d:1.2s;background:#6C4BFF;color:#FFF8EE"><b>${fmt(CH.projects)}</b><span>${CH.projects === 1 ? 'proyecto que armaste' : 'proyectos que armaste'}</span></div>` : ''}
+        ${CH.attachments ? `<div class="tile pop" style="--d:1.35s;background:#FFF6EA;color:#161412"><b data-count="${CH.attachments}">0</b><span>${CH.attachments === 1 ? 'archivo' : 'archivos'} que compartiste</span></div>` : ''}
+      </div>
+      <div class="spacer"></div>
+      ${CH.longest ? `<div class="h3 a" style="--d:1.9s">Tu chat más largo, "${esc(CH.longest.name)}", llegó a ${plural(CH.longest.messages, 'mensaje')}.</div>` : ''}
+    </div>` });
+}
+
+// 11. Skills on repeat (or slash commands)
+{
+  const list = (D.skills || []).length ? D.skills : (D.slash || []);
+  if (list.length) {
+    add({ id: 'skills', theme: 'forest', dur: 8500, energy: 3, html: () => `
+      ${shapes([{k:'stripes',x:66,y:56,w:40,c:'#FFC53D',o:.7,r:-10},{k:'circle',x:-20,y:80,w:48,c:'#A3F0C4',o:.25}])}
+      <div class="content">
+        <div class="kicker a" style="--d:.1s">En loop</div>
+        <div class="h2 a mt1" style="--d:.2s">Tus ${(D.skills || []).length ? 'skills más tocadas' : 'comandos más tocados'}.</div>
+        <div class="rank mt3">${list.slice(0, 5).map((s, i) => `<div class="row slideL" style="--d:${.5 + i*.18}s"><span class="n" style="color:#FFC53D">${i+1}</span><span class="t"><b>/${esc(s.name)}</b><small>sonó ${plural(s.count, 'vez', 'veces')}</small></span></div>`).join('')}</div>
+        <div class="spacer"></div>
+        <div class="body a" style="--d:1.8s">/${esc(list[0].name)} fue tu tema del año.</div>
+      </div>` });
+  }
+}
+
+// 12. Tools
+const label = n => n === 'MCP' ? 'Conectores' : n === 'Task' || n === 'Agent' ? 'Subagentes' : n;
+const tools = Object.entries((D.tools || []).reduce((m, t) => { const k = label(t.name); m[k] = (m[k] || 0) + t.count; return m; }, {})).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+if (tools.length) {
+  const max = tools[0].count || 1, tl = tools.slice(0, 6);
+  add({ id: 'tools', theme: 'ink', dur: 8000, energy: 3, html: () => `
+    ${shapes([{k:'half',x:66,y:-10,w:46,c:'#6C4BFF',t:14,o:.8}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">La caja de herramientas</div>
+      <div class="h2 a mt1" style="--d:.2s">Lo que Claude más ocupó ${/^(Conectores|Subagentes)$/.test(tl[0].name) ? 'fueron los' : 'fue'} <span style="color:#C8F43A">${esc(tl[0].name)}</span>.</div>
+      <div class="big a" style="--d:.5s;font-size:${bigSize(fmt(tl[0].count), 30)}cqw;margin-top:3cqw" data-count="${tl[0].count}">0</div>
+      <div class="small a" style="--d:.6s">${tl[0].count === 1 ? 'vez' : 'veces'} en el año</div>
+      <div class="spacer"></div>
+      <div class="rank">${tl.map((t, i) => `<div class="barrow a" style="--d:${1 + i*.12}s"><span class="lab">${esc(t.name)}</span><span class="track" style="background:rgba(255,255,255,.08)"><span class="fill" data-w="${Math.max(3, t.count / max * 100)}" style="background:${i ? '#F3EEE3' : '#C8F43A'}"></span></span><span class="val">${short(t.count)}</span></div>`).join('')}</div>
+    </div>` });
+}
+
+// 13. Use cases ("genres")
+if ((D.useCases || []).some(u => u.name !== OTHER)) {
+  const uc = D.useCases.filter(u => u.name !== OTHER);
+  const kinds = uc.length; uc.splice(6);
+  const top1 = uc[0];
+  const cols = ['#161412', '#6C4BFF', '#E2653A', '#FFF6EA', '#0F3B2D', '#55C6F5'];
+  const fg = ['#FF7AB8', '#FFF8EE', '#161412', '#161412', '#A3F0C4', '#161412'];
+  // simple circle packing
+  const W = 84, H = 92; let circles = [];
+  const tot = uc.reduce((a, u) => a + u.share, 0) || 1;
+  for (let scale = 1.0; scale > .3; scale -= .05) {
+    circles = []; let ok = true;
+    uc.forEach((u, i) => { if (!ok) return; const r = Math.max(8.5, Math.sqrt(u.share / tot) * 46 * scale); let best = null;
+      for (let a = 0; a < 6000 && !best; a++) { const ang = a * .23, rad = a * .012; const x = W/2 + Math.cos(ang) * rad, y = H/2 + Math.sin(ang) * rad;
+        if (x - r < 0 || x + r > W || y - r < 0 || y + r > H) continue;
+        if (circles.every(c => Math.hypot(c.x - x, c.y - y) >= c.r + r + 1)) best = { x, y, r }; }
+      if (best) circles.push({ ...best, u, i }); else ok = false; });
+    if (ok) break; }
+  add({ id: 'usecases', theme: 'pink', dur: 8500, energy: 3, html: () => `
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">En qué lo usaste</div>
+      <div class="h2 a mt1" style="--d:.2s">Le diste ${plural(Math.max(1, kinds), 'tipo')} de pega a Claude. Lo que más hiciste: ${esc(top1.name)}.</div>
+      <div style="position:relative;width:${W}cqw;height:${H}cqw;margin-top:4cqw">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:${c.x - c.r}cqw;top:${c.y - c.r}cqw;width:${2*c.r}cqw;height:${2*c.r}cqw;border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.5cqw"><div><div style="font-weight:800;font-size:${Math.max(3, c.r/3.2)}cqw;line-height:1">${pct(c.u.share)}</div><div style="font-weight:700;font-size:${Math.max(2.4, c.r/7)}cqw;line-height:1.1;margin-top:.6cqw">${esc(c.u.name)}</div></div></div>`).join('')}</div>
+    </div>` });
+}
+
+// 14. Languages
+if ((D.langs || []).length) {
+  const L = D.langs.slice(0, 6); const lc = ['#E2653A','#6C4BFF','#161412','#FF7AB8','#0F3B2D','#FFC53D'];
+  add({ id: 'langs', theme: 'sky', dur: 7000, energy: 2, html: () => `
+    ${shapes([{k:'grid',x:66,y:70,w:34,c:'#161412',o:.5},{k:'star',x:-10,y:-4,w:34,c:'#FFF6EA',r:90}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Lenguajes</div>
+      <div class="h1 a mt1" style="--d:.2s">Tu lenguaje top fue ${esc(L[0].name)}.</div>
+      <div class="a mt3" style="--d:.7s;display:flex;height:14cqw;border-radius:4cqw;overflow:hidden">${L.map((l, i) => `<div style="flex:${l.share};background:${lc[i]}"></div>`).join('')}<div style="flex:${Math.max(0, 1 - L.reduce((a, l) => a + l.share, 0))};background:rgba(22,20,18,.2)"></div></div>
+      <div class="rank mt2">${L.map((l, i) => `<div class="row slideL" style="--d:${1 + i*.1}s"><span style="width:5cqw;height:5cqw;border-radius:50%;background:${lc[i]}"></span><span class="t"><b style="font-size:5cqw">${esc(l.name)}</b></span><span class="small" style="opacity:1">${pct(l.share)}</span></div>`).join('')}</div>
+    </div>` });
+}
+
+// 15. Claude clock
+{
+  const H = D.clock?.hours || []; const mx = Math.max(1, ...H); const ph = D.clock?.peakHour ?? 12;
+  const wd = D.weekdays || []; const topDay = wd.length ? DAYS[wd.indexOf(Math.max(...wd))] : null;
+  const bars = H.map((v, h) => { const a = (h / 24) * Math.PI * 2 - Math.PI / 2; const r0 = 22, r1 = 22 + (v / mx) * 24;
+    return `<line x1="${50 + r0*Math.cos(a)}" y1="${50 + r0*Math.sin(a)}" x2="${50 + r1*Math.cos(a)}" y2="${50 + r1*Math.sin(a)}" stroke="${h === ph ? '#FF7AB8' : '#F3EEE3'}" stroke-width="3.4" stroke-linecap="round" class="pop" style="--d:${(.6 + h*.04).toFixed(2)}s;transform-origin:50px 50px"/>`; }).join('');
+  add({ id: 'clock', theme: 'night', dur: 8000, energy: 2, html: () => `
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Tu reloj con Claude</div>
+      <div class="h1 a mt1" style="--d:.2s">Lo tuyo es <span style="color:#FF7AB8">${esc(D.clock?.label || 'la tarde')}</span>.</div>
+      <svg viewBox="0 0 100 100" class="mt2" style="width:78cqw;align-self:center;overflow:visible">${bars}
+        <text x="50" y="47" text-anchor="middle" fill="#F3EEE3" style="font:800 7px var(--display)">${esc(D.clock?.peakLabel || '')}</text>
+        <text x="50" y="56" text-anchor="middle" fill="#F3EEE3" opacity=".7" style="font:500 3.2px var(--mono)">HORA PEAK</text>
+        ${[['0h',50,0],['6h',104,51],['12h',50,103],['18h',-5,51]].map(([t,x,y]) => `<text x="${x}" y="${y}" text-anchor="middle" fill="#F3EEE3" opacity=".55" style="font:500 3px var(--mono)">${t}</text>`).join('')}
+      </svg>
+      <div class="spacer"></div>
+      ${topDay ? `<div class="h3 a" style="--d:1.8s">Tu día más cargado: ${topDay}.</div>` : ''}
+    </div>` });
+}
+
+// 16. Biggest day
+if (D.biggestDay) {
+  const b = D.biggestDay, ls = D.longestSession;
+  const lsTxt = ls && ls.minutes >= 30 ? (ls.minutes >= 120 ? `${plural(Math.floor(ls.minutes/60), 'hora')}${ls.minutes % 60 ? ' y ' + plural(ls.minutes % 60, 'minuto') : ''}` : `${ls.minutes} minutos`) : null;
+  add({ id: 'bigday', theme: 'orange', dur: 8500, energy: 3, html: () => `
+    ${shapes([{k:'circle',x:70,y:58,w:44,c:'#161412',t:20}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">Tu día más intenso</div>
+      <div class="h1 a mt1" style="--d:.2s">El ${dateLong(b.date)} te fuiste con todo.</div>
+      <div class="tiles mt3">
+        <div class="tile pop" style="--d:.7s;background:#161412;color:#FFF6EA"><b data-count="${b.prompts}">0</b><span>${b.prompts === 1 ? 'prompt' : 'prompts'}</span></div>
+        ${b.sessions ? `<div class="tile pop" style="--d:.85s;background:#FFF6EA;color:#161412"><b>${fmt(b.sessions)}</b><span>${sessWord(b.sessions)}</span></div>` : ''}
+        ${b.claudeHours ? `<div class="tile pop" style="--d:1s;background:#FFF6EA;color:#161412"><b>${dec(b.claudeHours)}</b><span>${b.claudeHours === 1 ? 'hora' : 'horas'} de pega de Claude${b.hours && b.claudeHours > b.hours * 1.2 ? ' en ' + dec(b.hours) + (b.hours === 1 ? ' hora real' : ' horas reales') : ''}</span></div>` : ''}
+        <div class="tile pop" style="--d:1.15s;background:#161412;color:#FFF6EA"><b style="text-transform:capitalize">${DAYS[dt(b.date).getDay()].slice(0,3)}</b><span>${DAYS[dt(b.date).getDay()]} ${dateLong(b.date)}</span></div>
+      </div>
+      <div class="spacer"></div>
+      ${lsTxt ? `<div class="h3 a" style="--d:1.8s">Tu sesión más larga acumuló ${lsTxt}${ls.project ? ', en ' + esc(ls.project) : ''}.</div>` : ''}
+    </div>` });
+}
+
+// 17. The receipts
+{
+  const r = D.receipts || {};
+  const veces = n => (n === 1 ? 'vez' : 'veces');
+  // Las tres primeras van siempre; el resto entra por orden de gracia, no de cantidad.
+  const all = [
+    { v: r.absolutelyRight, l: veces(r.absolutelyRight) + ' que Claude te dio la razón', q: r.absolutelyRight ? (r.absolutelyRight > 50 ? 'Y lo decía en serio.' : 'Sin exagerar.') : 'Cero. Claude maduró este año.', force: true },
+    { v: r.please, l: veces(r.please) + ' que pediste por favor', q: r.please ? 'Claude lo notó.' : 'Ni una. Tranqui, no se ofende.', force: true },
+    { v: r.interrupts, l: veces(r.interrupts) + ' que lo cortaste con Esc', q: r.interrupts ? 'Sabes lo que quieres.' : 'Cero. Qué paciencia.', force: !(CH && T.codeSessions === 0) },
+    { v: r.swears, l: r.swears === 1 ? 'prompt con garabatos' : 'prompts con garabatos', q: 'Claude no se lo tomó personal.' },
+    { v: T.commits, l: T.commits === 1 ? 'commit que salió con Claude' : 'commits que salieron con Claude', q: 'Pega despachada.' },
+    { v: r.thanks, l: veces(r.thanks) + ' que diste las gracias', q: 'Como te enseñaron en la casa.' },
+    { v: r.wow, l: veces(r.wow) + ' que celebraste una respuesta', q: 'Cuando le achunta, hay que decirlo.' },
+    { v: r.pushback, l: veces(r.pushback) + ' que le dijiste que estaba malo', q: 'Alguien tenía que decirlo.' },
+    { v: r.allCaps, l: r.allCaps === 1 ? 'prompt EN PURAS MAYÚSCULAS' : 'prompts EN PURAS MAYÚSCULAS', q: 'YA, SI TE ESCUCHAMOS.' },
+    { v: T.subagents, l: T.subagents === 1 ? 'subagente que pusiste a trabajar' : 'subagentes que pusiste a trabajar', q: 'Tu propio equipo.' },
+    { v: T.linesWritten, l: T.linesWritten === 1 ? 'línea que escribió Claude' : 'líneas que escribió Claude', q: 'Una por una.' },
+  ];
+  const forced = all.filter(x => x.force);
+  const extra = all.filter(x => !x.force && x.v > 0).slice(0, 3);
+  const tiles = forced.concat(extra).slice(0, 6);
+  const tc = [['#161412','#C8F43A'],['#FFF6EA','#161412'],['#E2653A','#161412'],['#FF7AB8','#161412'],['#161412','#FFF6EA'],['#55C6F5','#161412']];
+  add({ id: 'receipts', theme: 'violet', dur: 10000, energy: 3, html: () => `
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">La boleta</div>
+      <div class="h2 a mt1" style="--d:.2s">También contamos las cosas chicas.</div>
+      <div class="tiles mt2" style="flex:1;grid-auto-rows:1fr">${tiles.map((t, i) => `<div class="tile pop" style="--d:${.5 + i*.22}s;background:${tc[i][0]};color:${tc[i][1]};min-height:0"><b data-count="${t.v || 0}" style="font-size:${(t.v||0) > 99999 ? 7.4 : 9.5}cqw">0</b><span>${esc(t.l)}</span><em>${esc(t.q)}</em></div>`).join('')}</div>
+    </div>` });
+}
+
+// 17b. Chilenómetro
+if ((D.chileno?.top || []).length) {
+  const c = D.chileno, mx = c.top[0].count;
+  const nivel = c.share >= .08 ? 'Tus prompts son más chilenos que los porotos.' : c.share >= .04 ? 'Tus prompts tienen gusto a asado de 18.' : c.share >= .01 ? 'A tus prompts se les sale lo chileno.' : 'Tus prompts hablan en neutro, como teleserie doblada.';
+  add({ id: 'chileno', theme: 'chile', dur: 9500, energy: 4, cue: 'impact', html: () => `
+    ${shapes([{k:'circle',x:58,y:-7,w:62,c:'#D52B1E',t:20},{k:'estrella',x:69,y:7.5,w:25,c:'#FFFFFF',t:16,r:30}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">El chilenómetro</div>
+      <div class="h2 a mt1" style="--d:.2s;max-width:58cqw">Lo chileno se te salió en</div>
+      <div class="big a mt2" style="--d:.4s;font-size:${bigSize(fmt(c.prompts), 38)}cqw" data-count="${c.prompts}">0</div>
+      <div class="h2 a" style="--d:.55s">${c.prompts === 1 ? 'prompt' : 'prompts'}.</div>
+      <div class="spacer"></div>
+      <div class="rank">${c.top.slice(0, 6).map((m, i) => `<div class="barrow a" style="--d:${1 + i*.12}s"><span class="lab">${esc(m.name)}</span><span class="track" style="background:rgba(255,255,255,.16)"><span class="fill" data-w="${Math.max(4, m.count / mx * 100)}" style="background:${i ? '#FFFFFF' : '#D52B1E'}"></span></span><span class="val">${fmt(m.count)}</span></div>`).join('')}</div>
+      <div class="h3 a mt3" style="--d:2s">${nivel}</div>
+    </div>` });
+}
+
+// 18. Value
+if ((D.value?.usd || 0) > 0) {
+  const porDia = D.value.perActiveDay, n = Math.floor(D.value.usd * D.value.dolar / 2500), completos = n < 100 ? n : Math.round(n / 10) * 10;
+  add({ id: 'value', theme: 'ink', dur: 9000, energy: 4, cue: 'impact', html: () => `
+    ${shapes([{k:'star',x:62,y:65,w:38,c:'#FFC53D',t:30,r:180,o:.9},{k:'circle',x:-14,y:68,w:28,c:'#E2653A'}])}
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">La cuenta que no pagaste</div>
+      <div class="h2 a mt1" style="--d:.2s">A precio de API, ${DESDE ? 'lo que usaste desde el ' + DESDE : 'tu año con Claude'} valía</div>
+      <div class="big a" style="--d:.5s;color:#FFC53D;font-size:${D.value.usd >= 100000 ? 19 : 23}cqw;margin-top:3cqw"><span style="font-size:.5em;letter-spacing:-.02em">US$</span><span data-count="${D.value.usd}">0</span></div>
+      <div class="h3 a mt2" style="--d:1.3s">Unos US$${porDia < 10 ? porDia.toFixed(2).replace('.', ',') : fmt(porDia)} por cada día con sesiones guardadas. En total, ${cant(T.tokens, 'tokens')}.</div>
+      ${D.value.dolar ? `<div class="body a mt2" style="--d:2s">En plata chilena son unos <b>$${short(D.value.usd * D.value.dolar)}</b>.${completos ? ` O sea, ${plural(completos, 'completo')} a $2.500.` : ''}</div>` : ''}
+      <div class="spacer"></div>
+      <div class="foot a" style="--d:1.8s">Estimación: tus tokens por los precios de lista de Anthropic para cada modelo${D.value.dolar ? `, con el dólar a $${fmt(D.value.dolar)}` : ''}. Si tienes una suscripción, esto no es lo que pagaste.</div>
+    </div>` });
+}
+
+// 19. Top percent
+if (D.value?.topPct != null) {
+  const tp = D.value.topPct; const lit = Math.max(1, Math.round(tp * 10));
+  add({ id: 'toppct', theme: 'violet', dur: 9000, energy: 4, html: () => `
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">La tabla de posiciones</div>
+      <div class="h2 a mt1" style="--d:.2s">Estás en el</div>
+      <div class="big pop" style="--d:.4s;color:#C8F43A;font-size:${tp < 1 ? 21 : 30}cqw">top ${dec(tp)}%</div>
+      <div class="h2 a" style="--d:.7s">de usuarios de Claude Code.</div>
+      <div class="dots mt3 a" style="--d:1s">${Array.from({ length: 1000 }, (_, i) => `<i class="${i < lit ? 'me' : ''}"></i>`).reverse().join('')}</div>
+      <div class="spacer"></div>
+      <div class="foot a" style="--d:1.6s">Estimado con tu uso diario y la referencia que publica Anthropic para Claude Code (unos US$13 al día en promedio, menos de US$30 para el 90%). Cada punto es 1 de cada 1.000.</div>
+    </div>` });
+}
+
+// 20-21. Personality
+{
+  const p = D.personality || {};
+  add({ id: 'persona-tease', theme: 'night', dur: 4200, energy: 2, cue: 'riser', html: () => `
+    ${shapes([{k:'flower',x:-20,y:56,w:80,c:'#6C4BFF',t:10,o:.7},{k:'flower',x:46,y:-10,w:70,c:'#FF7AB8',t:12,o:.6}])}
+    <div class="content" style="justify-content:center">
+      <div class="h2 a" style="--d:.1s">Una última cosa.</div>
+      <div class="h1 a mt2" style="--d:1.1s">Ya cachamos tu personalidad Claude.</div>
+    </div>` });
+  const c1 = p.colors?.[0] || '#6C4BFF', c2 = p.colors?.[1] || '#FF7AB8';
+  add({ id: 'persona', theme: 'ink', dur: 11000, energy: 4, cue: 'impact', bg: c1, html: () => `
+    <div class="aura"><i style="width:90cqw;height:90cqw;left:-20cqw;top:-10cqw;background:${c1}"></i><i style="width:80cqw;height:80cqw;right:-25cqw;top:40cqh;background:${c2};animation-delay:-3s"></i><i style="width:60cqw;height:60cqw;left:10cqw;bottom:-20cqw;background:#161412;opacity:.6;animation-delay:-6s"></i></div>
+    <div class="content" style="color:#fff;text-shadow:0 .4cqw 2cqw rgba(0,0,0,.25)">
+      <div class="kicker a" style="--d:.1s">Tu personalidad Claude</div>
+      <div class="h1 pop mt1" style="--d:.3s;font-size:15cqw">${esc(p.name || 'Obra Gruesa')}</div>
+      <div class="h3 a mt2" style="--d:.8s">${esc(p.tagline || '')}</div>
+      <div class="code mt3">${(p.legend || []).map((l, i) => `<div class="pop" style="--d:${1.2 + i*.15}s"><b>${l.letter}</b><small>${esc(l.word)}</small></div>`).join('')}</div>
+      <div class="body a mt3" style="--d:1.9s">${esc(p.desc || '')}</div>
+      <div class="spacer"></div>
+      ${(p.traits || []).length ? `<div class="traits">${p.traits.slice(0, 4).map((t, i) => `<div class="trait a" style="--d:${2.1 + i*.15}s"><span>${esc(t.label)}</span><span class="tm"><i style="width:${Math.round(Math.max(.04, Math.min(1, t.value || 0)) * 100)}%"></i></span><span>${Math.round(Math.min(1, t.value || 0) * 100)}%</span></div>`).join('')}</div>` : ''}
+      ${p.runnerUp ? `<div class="small a mt2" style="--d:2.8s;opacity:.9">Segundo lugar: ${esc(p.runnerUp)}</div>` : ''}
+    </div>` });
+}
+
+// 22. Summary share card
+add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
+  <div class="content">
+    <div class="kicker a" style="--d:.1s;text-align:center">Tu Claude Wrapped ${YEAR}</div>
+    <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="Tarjeta con el resumen de tu Claude Wrapped">
+    <div class="swatches" id="swatches"></div>
+    <div class="actions"><button id="saveBtn">Guardar</button><button class="ghost" id="shareBtn">Compartir</button><button class="ghost" id="replayBtn">Repetir</button></div>
+    ${DESDE ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">Tus sesiones de Claude Code parten el ${DESDE}. Por defecto, las de la terminal se borran a los 30 días: pon "cleanupPeriodDays": 400 en ~/.claude/settings.json y el próximo sale completo.</div>` : ''}
+    <div class="presented">Hecho en Chile</div>
+    <div class="unofficial">Basado en claude-wrapped, de Nate Herk. Proyecto de fans no oficial, sin relación con Anthropic ni Spotify.</div>
+  </div>`,
+  enter(el) { Card.mount(el); } });
+
+/* ============================== share card (canvas, 1080x1920) ============================== */
+const Card = (() => {
+  const THEMES = [
+    { name: 'chile', bg: '#0039A6', fg: '#FFFFFF', panel: '#FFFFFF', pfg: '#0039A6', ac: '#FFFFFF', deco: '#D52B1E' },
+    { name: 'naranjo', bg: '#E2653A', fg: '#161412', panel: '#161412', pfg: '#FFF6EA', ac: '#FFF6EA' },
+    { name: 'violeta', bg: '#6C4BFF', fg: '#FFF8EE', panel: '#C8F43A', pfg: '#161412', ac: '#C8F43A', star: '#6C4BFF' },
+    { name: 'negro',  bg: '#161412', fg: '#F3EEE3', panel: '#E2653A', pfg: '#161412', ac: '#FFC53D' },
+    { name: 'rosado', bg: '#FF7AB8', fg: '#161412', panel: '#161412', pfg: '#FF7AB8', ac: '#161412', star: '#FF7AB8' },
+  ];
+  let theme = 0, blob = null;
+  async function draw() {
+    const th = THEMES[theme]; const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');
+    try { await document.fonts.load('800 100px "Bricolage Grotesque"'); await document.fonts.load('700 30px "JetBrains Mono"'); } catch {}
+    const F = (w, s, fam = 'Bricolage Grotesque') => `${w} ${s}px "${fam}", Arial, sans-serif`;
+    const M = (w, s) => F(w, s, 'JetBrains Mono');
+    const fit = (txt, w, max, min, weight = 800) => { let s = max; x.font = F(weight, s); while (s > min && x.measureText(txt).width > w) { s -= 2; x.font = F(weight, s); } return s; };
+    const ell = (txt, w) => { if (x.measureText(txt).width <= w) return txt; while (txt.length > 1 && x.measureText(txt + '...').width > w) txt = txt.slice(0, -1); return txt + '...'; };
+    x.fillStyle = th.bg; x.fillRect(0, 0, 1080, 1920);
+    // decorative cut-paper shapes
+    x.fillStyle = th.deco || th.panel; x.globalAlpha = th.deco ? 1 : .9; x.beginPath(); x.arc(980, 170, 230, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
+    x.fillStyle = th.star || th.ac; x.beginPath(); estrella(960, 165, 105).split(' ').forEach(pt => x.lineTo(...pt.split(',').map(Number))); x.fill();
+    // header
+    x.fillStyle = th.fg; x.font = M(700, 30); x.fillText(`CLAUDE WRAPPED ${YEAR}`, 80, 120);
+    const nm = firstName ? `El año de ${firstName}` : 'Mi año'; const hs = fit(nm, 650, 96, 60); x.fillText(ell(nm, 650), 80, 230); x.font = F(800, hs); x.fillText('con Claude', 80, 230 + hs * .96);
+    // personality panel
+    const p = D.personality || {};
+    x.fillStyle = th.panel; roundRect(x, 70, 380, 940, 330, 44); x.fill();
+    x.fillStyle = th.pfg; x.font = M(700, 26); x.fillText('MI PERSONALIDAD CLAUDE', 120, 450);
+    const ps = fit(p.name || 'Obra Gruesa', 840, 120, 60); x.font = F(800, ps); x.fillText(p.name || 'Obra Gruesa', 120, 450 + ps + 10);
+    { const lg = (p.legend || []).map(l => `${l.letter} ${l.word}`).join('  ·  '); let fs = 34; x.font = M(700, fs); while (fs > 18 && x.measureText(lg).width > 840) { fs -= 1; x.font = M(700, fs); } x.fillText(lg, 120, 668); }
+    // two columns
+    const colY = 790; const col = (title, items, cx, num = true) => { x.fillStyle = th.fg; x.font = M(700, 26); x.fillText(title, cx, colY);
+      const it3 = items.slice(0, 3), sz = Math.min(44, ...it3.map(it => fit(it, 400, 44, 34, 700))); // la columna entera usa el tamaño del nombre más largo
+      it3.forEach((it, i) => { const y = colY + 80 + i * 74; if (num) { x.font = F(800, 46); x.fillText(`${i + 1}`, cx, y); } x.font = F(700, sz); x.fillText(ell(it, 400), cx + (num ? 46 : 0), y); }); };
+    const genres = (D.useCases || []).filter(u => u.name !== OTHER).map(u => u.name);
+    if ((D.models || []).length) col('MODELOS TOP', D.models.map(m => m.name), 80); else col('LO QUE MÁS HICE', genres.length ? genres : [OTHER], 80);
+    const sk = (D.skills || []).length ? D.skills.map(s => '/' + s.name) : (D.slash || []).length ? D.slash.map(s => '/' + s.name) : tools.map(t => t.name);
+    if (sk.length) col((D.skills || []).length || (D.slash || []).length ? 'SKILLS TOP' : 'HERRAMIENTAS TOP', sk, 560);
+    else if (CH) col('EN LA APP DE CLAUDE', [plural(CH.messages, 'mensaje'), CH.artifacts && plural(CH.artifacts, 'artefacto'), CH.projects && plural(CH.projects, 'proyecto'), CH.attachments && plural(CH.attachments, 'archivo')].filter(Boolean), 560, false); // los chats van abajo
+    // stats grid
+    const stats = [[fmt(timeN), DESDE && !CH ? `${timeU} desde ${DESDE.split(' ').pop()}` : timeU + ' con Claude'], [fmt(T.prompts), T.prompts === 1 ? 'prompt enviado' : 'prompts enviados'], [fmt(T.activeDays), T.activeDays === 1 ? 'día activo' : 'días activos'],
+      D.value?.topPct != null ? [`Top ${dec(D.value.topPct)}%`, 'usuarios de Claude Code'] : T.tokens ? [short(T.tokens), 'tokens'] : [fmt(T.chats || T.sessions), CH ? (T.chats === 1 ? 'chat' : 'chats') : T.sessions === 1 ? 'sesión' : 'sesiones']];
+    stats.forEach(([v, l], i) => { const sx = 80 + (i % 2) * 480, sy = 1140 + Math.floor(i / 2) * 230;
+      x.fillStyle = th.fg; x.globalAlpha = .12; roundRect(x, sx - 10, sy - 10, 450, 200, 30); x.fill(); x.globalAlpha = 1;
+      const vs = fit(v, 400, 92, 44); x.font = F(800, vs); x.fillText(v, sx + 24, sy + 100); x.font = M(700, 26); x.fillText(l.toUpperCase(), sx + 24, sy + 160); });
+    // en qué lo usó y chilenómetro
+    const g = (D.useCases || []).find(u => u.name !== OTHER), ch = D.chileno?.prompts;
+    const dia = !(D.models || []).length && D.biggestDay; // sin modelos, "lo que más hice" ya va arriba
+    x.fillStyle = th.fg; x.font = M(700, 26); x.fillText(dia ? 'MI DÍA MÁS INTENSO' : 'LO QUE MÁS HICE', 80, 1655); if (ch) x.fillText('CHILENÓMETRO', 560, 1655);
+    const gt = dia ? dateLong(dia.date) : g ? g.name : OTHER, gw = ch ? 420 : 920; fit(gt, gw, 52, 34); x.fillText(ell(gt, gw), 80, 1718);
+    if (ch) { x.font = F(800, 52); x.fillText(plural(ch, 'prompt'), 560, 1718); }
+    // pie
+    x.globalAlpha = .25; x.fillRect(80, 1770, 920, 3); x.globalAlpha = 1;
+    x.font = M(700, 24); x.fillText('HECHO EN CHILE', 80, 1846);
+    x.textAlign = 'right'; x.font = M(700, 24); x.fillText('/claude-wrapped-chile', 1000, 1846); x.textAlign = 'left';
+    return c;
+  }
+  function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+  async function render(el) { const c = await draw(); blob = await new Promise(r => c.toBlob(r, 'image/png')); const img = el.querySelector('#cardImg'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); }
+  return {
+    mount(el) {
+      const sw = el.querySelector('#swatches');
+      sw.innerHTML = THEMES.map((t, i) => `<button style="background:${t.bg}" class="${i === theme ? 'on' : ''}" data-i="${i}" aria-label="Tema ${t.name}"></button>`).join('');
+      sw.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); theme = +b.dataset.i; sw.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(el); Music.tap(); });
+      el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `claude-wrapped-${YEAR}.png`; a.click(); };
+      el.querySelector('#shareBtn').onclick = async e => { e.stopPropagation(); if (!blob) return; const file = new File([blob], `claude-wrapped-${YEAR}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi Claude Wrapped ${YEAR}`, text: `Mi Claude Wrapped ${YEAR}. Haz el tuyo con /claude-wrapped-chile` }); } catch (err) { if (err.name !== 'AbortError') el.querySelector('#saveBtn').click(); } }
+        else { el.querySelector('#saveBtn').click(); } };
+      el.querySelector('#replayBtn').onclick = e => { e.stopPropagation(); Player.go(1); };
+      render(el);
+    },
+  };
+})();
+
+/* ============================== player ============================== */
+const Player = (() => {
+  const stage = $('#stage'), host = $('#slides'), barsEl = $('#bars');
+  let idx = 0, t0 = 0, elapsed = 0, paused = false, raf = 0, holdTimer = 0, held = false, started = false, waitUntil = 0;
+  host.innerHTML = S.map((s, i) => `<section class="slide" data-i="${i}" style="background:${P[s.theme].bg};color:${P[s.theme].fg}">${s.html()}</section>`).join('');
+  barsEl.innerHTML = S.map(() => '<div class="bar"><i></i></div>').join('');
+  const slides = [...host.children], fills = [...barsEl.querySelectorAll('i')];
+
+  function countUp(el) {
+    el.querySelectorAll('[data-count]').forEach(n => { const to = +n.dataset.count || 0; const delay = parseFloat(getComputedStyle(n).animationDelay) || parseFloat(getComputedStyle(n.closest('.a,.pop') || n).animationDelay) || 0;
+      const dur = 1400, st = performance.now() + delay * 1000; n.textContent = '0';
+      const step = now => { const k = Math.min(1, Math.max(0, (now - st) / dur)); const e = 1 - Math.pow(1 - k, 4); n.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step); });
+  }
+  function fillBars(el) { el.querySelectorAll('[data-w]').forEach(f => { f.style.width = '0'; setTimeout(() => f.style.width = f.dataset.w + '%', 700); }); }
+
+  function show(i) {
+    idx = Math.max(0, Math.min(S.length - 1, i));
+    const s = S[idx], el = slides[idx];
+    slides.forEach((x, j) => { if (j !== idx) x.classList.remove('active'); });
+    el.classList.remove('active'); void el.offsetWidth; el.classList.add('active');
+    const pal = P[s.theme];
+    stage.style.color = pal.fg; $('#chrome').style.color = pal.fg; barsEl.style.color = pal.fg;
+    $('#backdrop').style.background = `radial-gradient(circle at 30% 30%, ${s.bg || pal.bg}, transparent 60%), radial-gradient(circle at 70% 70%, ${pal.ac}, transparent 55%)`;
+    fills.forEach((f, j) => f.style.width = j < idx ? '100%' : '0');
+    elapsed = 0; t0 = performance.now(); waitUntil = 0;
+    if (s.enter) s.enter(el);
+    countUp(el); fillBars(el);
+    if (started) { Music.setEnergy(s.energy); if (s.cue === 'riser') Music.riser(s.dur / 1000 - .2); if (s.cue === 'impact') Music.impact(); }
+    $('#chrome').style.visibility = barsEl.style.visibility = idx === 0 ? 'hidden' : 'visible';
+  }
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    const s = S[idx];
+    if (paused || held || !started) { t0 = now - elapsed; return; }
+    if (s.quiz) { if (waitUntil && now >= waitUntil) next(); return; }
+    if (!s.dur) return;
+    elapsed = now - t0;
+    fills[idx].style.width = Math.min(100, elapsed / s.dur * 100) + '%';
+    if (elapsed >= s.dur) next();
+  }
+  function next() { if (idx < S.length - 1) { show(idx + 1); } }
+  function prev() { show(idx - 1 < 1 && started ? 1 : idx - 1); }
+  function setPaused(p) { paused = p; stage.classList.toggle('paused', p); $('#icoPause').innerHTML = p ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; p ? Music.suspend() : Music.resume(); }
+  function begin() { if (started) return; started = true; if (!MUTED_START) Music.start(); updateSound(); show(1); }
+  function updateSound() { $('#icoSound').style.opacity = Music.on ? 1 : .4; }
+
+  // input: tap left third = back, rest = next, press and hold = pause. Buttons keep their own clicks.
+  let downAt = null;
+  const release = () => { if (held) { held = false; stage.classList.toggle('paused', paused); if (!paused) Music.resume(); return true; } return false; };
+  stage.addEventListener('pointerdown', e => {
+    if (e.button || e.target.closest('button') || !started) { downAt = null; return; }
+    downAt = { x: e.clientX }; held = false; clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => { held = true; stage.classList.add('paused'); Music.suspend(); }, 260);
+  });
+  stage.addEventListener('pointerup', e => {
+    clearTimeout(holdTimer);
+    if (!downAt) return; const d = downAt; downAt = null;
+    if (release()) return;
+    const r = stage.getBoundingClientRect(); const back = d.x - r.left < r.width * .3;
+    Music.tap(); back ? prev() : next();
+  });
+  stage.addEventListener('pointerleave', () => { clearTimeout(holdTimer); downAt = null; release(); });
+  $('#navPrev').onclick = () => started && prev(); $('#navNext').onclick = () => started ? next() : begin();
+  $('#btnPause').onclick = e => { e.stopPropagation(); setPaused(!paused); };
+  $('#btnSound').onclick = e => { e.stopPropagation(); Music.toggle(); if (paused) Music.suspend(); updateSound(); };
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button')) return; // que el botón enfocado haga lo suyo
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); started ? next() : begin(); }
+    if (e.key === 'ArrowLeft') started && prev();
+    if (e.key.toLowerCase() === 'p') setPaused(!paused);
+    if (e.key.toLowerCase() === 'm') { Music.toggle(); if (paused) Music.suspend(); updateSound(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Music.suspend(); return; } t0 = performance.now() - elapsed; if (!paused) Music.resume(); });
+  document.addEventListener('click', e => { if (e.detail) e.target.closest('button')?.blur(); }); // tras un clic, espacio vuelve a avanzar
+
+  show(0);
+  document.getElementById('startBtn').onclick = e => { e.stopPropagation(); begin(); };
+  raf = requestAnimationFrame(loop);
+  return { go: i => { if (!started) begin(); show(i); }, resumeAfter: ms => { waitUntil = performance.now() + ms; }, get idx() { return idx; }, count: S.length };
+})();
+</script>
+</body>
+</html>
